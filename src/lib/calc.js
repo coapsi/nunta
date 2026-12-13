@@ -21,6 +21,7 @@ export const DEFAULT_CALC = {
   customChildren: 10,
   giftPerAdult: 150,
   targetProfit: 0,
+  targetBudget: 0,
 };
 
 export const EXPENSE_KINDS = {
@@ -162,18 +163,63 @@ export function budget(expenses, s, calc) {
   };
 }
 
-// Daca o cheltuiala are transe de plata, "platit" vine din transele bifate.
-export function withPayments(expenses, payments) {
+// ---------- monede ----------
+export const CURRENCIES = ['EUR', 'RON'];
+export const DEFAULT_RATE = 5.1;
+
+export function fxOf(settings) {
+  const fx = settings?.fx || {};
+  return { rate: Number(fx.rate) > 0 ? Number(fx.rate) : DEFAULT_RATE, date: fx.date || null, source: fx.source || null };
+}
+
+// rate = cati lei face un euro
+export function convert(amount, from, to, rate) {
+  const a = Number(amount) || 0;
+  const f = from || 'EUR';
+  const t = to || 'EUR';
+  if (f === t) return a;
+  return f === 'EUR' ? a * rate : a / rate;
+}
+
+// Schimba moneda de afisare si converteste sumele din simulare, ca sa ramana aceleasi valori reale.
+export function switchCurrency(settings, to) {
+  const ev = eventOf(settings);
+  const from = ev.currency || 'EUR';
+  if (from === to) return settings;
+  const { rate } = fxOf(settings);
+  const calc = calcOf(settings);
+  const conv = (v) => Math.round(convert(v, from, to, rate));
+  return {
+    ...settings,
+    event: { ...ev, currency: to },
+    calc: { ...calc, giftPerAdult: conv(calc.giftPerAdult), targetProfit: conv(calc.targetProfit), targetBudget: calc.targetBudget ? conv(calc.targetBudget) : calc.targetBudget },
+  };
+}
+
+// Aduce cheltuielile in moneda de afisare. Daca o cheltuiala are transe, "platit" vine din transele bifate.
+// Pastreaza sumele originale in orig_amount / orig_paid, in moneda cheltuielii.
+export function withPayments(expenses, payments, settings) {
+  const base = eventOf(settings).currency || 'EUR';
+  const { rate } = fxOf(settings);
   const by = new Map();
   for (const p of payments) {
     if (!by.has(p.expense_id)) by.set(p.expense_id, []);
     by.get(p.expense_id).push(p);
   }
   return expenses.map((e) => {
+    const cur = e.currency || 'EUR';
     const list = by.get(e.id);
-    if (!list?.length) return e;
-    return { ...e, paid: list.filter((p) => p.paid).reduce((s, p) => s + (Number(p.amount) || 0), 0), hasPayments: true };
+    const paid = list?.length
+      ? list.filter((p) => p.paid).reduce((s, p) => s + convert(p.amount, p.currency || cur, base, rate), 0)
+      : convert(e.paid, cur, base, rate);
+    return { ...e, currency: cur, orig_amount: e.amount, orig_paid: e.paid, amount: convert(e.amount, cur, base, rate), paid, hasPayments: !!list?.length };
   });
+}
+
+export function giftsTotal(invitations, settings) {
+  const base = eventOf(settings).currency || 'EUR';
+  const { rate } = fxOf(settings);
+  return invitations.reduce((s, i) => s + (i.gift_amount == null ? 0 : convert(i.gift_amount, i.gift_currency || base, base, rate)), 0);
 }
 
 export const EXPENSE_STATUS = { estimat: 'Estimat', oferta: 'Ofertă primită', contractat: 'Contractat', platit: 'Plătit integral' };

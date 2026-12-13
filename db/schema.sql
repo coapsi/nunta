@@ -235,3 +235,67 @@ alter table guests add column if not exists room_id uuid references rooms(id) on
 -- ---------- v3: drepturi de editare ----------
 -- can_edit = false: contul vede tot, dar nu poate modifica nimic.
 alter table members add column if not exists can_edit boolean not null default true;
+
+-- ---------- v4: RON si EUR ----------
+-- Fiecare cheltuiala are moneda ei. O transa fara moneda foloseste moneda cheltuielii.
+alter table expenses add column if not exists currency text not null default 'EUR';
+alter table payments add column if not exists currency text;
+alter table payments add column if not exists paid_on text;
+alter table invitations add column if not exists gift_currency text;
+
+-- ---------- v5: jocuri live ----------
+create table if not exists games (
+  id uuid primary key default gen_random_uuid(),
+  type text not null default 'quiz',          -- quiz | vote | thisorthat | charades
+  title text not null default '',
+  settings jsonb not null default '{}'::jsonb,
+  questions jsonb not null default '[]'::jsonb, -- quiz/vote: [{q, options[], correct}], charades: [{q}] = cuvinte
+  state jsonb not null default '{}'::jsonb,     -- faza jocului in desfasurare
+  version int not null default 0,
+  sort int not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists game_players (
+  id uuid primary key default gen_random_uuid(),
+  game_id uuid not null references games(id) on delete cascade,
+  name text not null default '',
+  team int not null default 0,
+  secret text not null default replace(gen_random_uuid()::text, '-', ''),
+  score int not null default 0,
+  joined_at timestamptz not null default now()
+);
+create index if not exists game_players_game_idx on game_players(game_id);
+
+create table if not exists game_answers (
+  game_id uuid not null references games(id) on delete cascade,
+  player_id uuid not null references game_players(id) on delete cascade,
+  q_index int not null,
+  choice int not null,
+  points int not null default 0,
+  answered_at timestamptz not null default now(),
+  primary key (game_id, player_id, q_index)
+);
+
+-- ---------- v6: notite si documente ----------
+create table if not exists notes (
+  id uuid primary key default gen_random_uuid(),
+  body text not null default '',
+  pinned boolean not null default false,
+  author text not null default '',
+  sort int not null default 0,
+  created_at timestamptz not null default now()
+);
+
+-- Contracte si oferte incarcate la furnizori. Fisierul sta in baza si se descarca doar cu cont.
+create table if not exists documents (
+  id uuid primary key default gen_random_uuid(),
+  vendor_id uuid references vendors(id) on delete cascade,
+  name text not null default '',
+  mime text not null default 'application/octet-stream',
+  size int not null default 0,
+  data bytea,
+  sort int not null default 0,
+  created_at timestamptz not null default now()
+);
+create index if not exists documents_vendor_idx on documents(vendor_id);

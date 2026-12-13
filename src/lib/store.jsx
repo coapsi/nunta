@@ -4,7 +4,7 @@ import { rpc } from './api.js';
 const Ctx = createContext(null);
 export const useStore = () => useContext(Ctx);
 
-const EMPTY = { settings: {}, members: [], invitations: [], guests: [], tables: [], expenses: [], vendors: [], payments: [], tasks: [], schedule: [], items: [], rooms: [] };
+const EMPTY = { settings: {}, members: [], invitations: [], guests: [], tables: [], expenses: [], vendors: [], payments: [], tasks: [], schedule: [], items: [], rooms: [], games: [], notes: [], documents: [] };
 
 function applyOps(state, ops) {
   const next = { ...state };
@@ -22,7 +22,10 @@ function applyOps(state, ops) {
         next.guests = next.guests.map((g) => (g.table_id === o.id ? { ...g, table_id: null, seat: null } : g));
       if (o.table === 'rooms') next.guests = next.guests.map((g) => (g.room_id === o.id ? { ...g, room_id: null } : g));
       if (o.table === 'expenses') next.payments = next.payments.filter((p) => p.expense_id !== o.id);
-      if (o.table === 'vendors') next.expenses = next.expenses.map((e) => (e.vendor_id === o.id ? { ...e, vendor_id: null } : e));
+      if (o.table === 'vendors') {
+        next.expenses = next.expenses.map((e) => (e.vendor_id === o.id ? { ...e, vendor_id: null } : e));
+        next.documents = next.documents.filter((d) => d.vendor_id !== o.id);
+      }
     }
   }
   return next;
@@ -43,7 +46,7 @@ function mergeServer(state, saved) {
   return next;
 }
 
-export function StoreProvider({ children, onUnauthorized, canEdit = true }) {
+export function StoreProvider({ children, onUnauthorized, canEdit = true, me = null }) {
   const [state, setState] = useState(EMPTY);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState(null);
@@ -144,7 +147,7 @@ export function StoreProvider({ children, onUnauthorized, canEdit = true }) {
   const setMembers = useCallback((fn) => setState((s) => ({ ...s, members: fn(s.members) })), []);
 
   return (
-    <Ctx.Provider value={{ ...state, loading, reload, mutate, saveSettings, setMembers, notify, canEdit }}>
+    <Ctx.Provider value={{ ...state, loading, reload, mutate, saveSettings, setMembers, notify, canEdit, me }}>
       {children}
       {toast && (
         <div

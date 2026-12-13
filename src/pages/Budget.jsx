@@ -1,7 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../lib/store.jsx';
-import { uid } from '../lib/api.js';
-import { EXPENSE_KINDS, EXPENSE_STATUS, budget, calcOf, eventOf, expenseTotal, headcount, money, scenario, withPayments } from '../lib/calc.js';
+import { rpc, uid } from '../lib/api.js';
+import { CURRENCIES, EXPENSE_KINDS, EXPENSE_STATUS, budget, calcOf, convert, eventOf, expenseTotal, fmtDate, fxOf, giftsTotal, headcount, money, scenario, switchCurrency, todayIso, withPayments } from '../lib/calc.js';
 import Payments from '../components/Payments.jsx';
 import { Button, Card, Cell, Editable, Empty, Field, PageHeader, Select, Stat, cx } from '../components/ui.jsx';
 
@@ -42,7 +42,8 @@ function NumberField({ label, value, onChange, suffix, hint }) {
 
 export default function Budget() {
   const { expenses: rawExpenses, payments, vendors, invitations, guests, tables, settings, mutate, saveSettings, canEdit } = useStore();
-  const expenses = useMemo(() => withPayments(rawExpenses, payments), [rawExpenses, payments]);
+  const expenses = useMemo(() => withPayments(rawExpenses, payments, settings), [rawExpenses, payments, settings]);
+  const fx = fxOf(settings);
   const [open, setOpen] = useState(null);
   const ev = eventOf(settings);
   const calc = calcOf(settings);
@@ -53,7 +54,25 @@ export default function Budget() {
   const tableCount = tables.filter((t) => t.shape !== 'zone').length;
   const s = useMemo(() => scenario(calc, counts, tableCount), [calc, counts, tableCount]);
   const b = useMemo(() => budget(expenses, s, calc), [expenses, s, calc]);
-  const giftsReceived = invitations.reduce((sum, i) => sum + (Number(i.gift_amount) || 0), 0);
+  const giftsReceived = giftsTotal(invitations, settings);
+
+  // Cursul BNR se actualizeaza o data pe zi, cand se deschide bugetul.
+  useEffect(() => {
+    if (fx.date === todayIso() || fx.source === 'manual') return;
+    rpc('fx.bnr')
+      .then(({ rate, date }) => saveSettings({ ...settings, fx: { rate, date: todayIso(), bnrDate: date, source: 'bnr' } }))
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function refreshBnr() {
+    try {
+      const { rate, date } = await rpc('fx.bnr');
+      saveSettings({ ...settings, fx: { rate, date: todayIso(), bnrDate: date, source: 'bnr' } });
+    } catch {
+      /* cursul ramane cel vechi */
+    }
+  }
   const giftsCount = invitations.filter((i) => i.gift_amount != null).length;
 
   const grouped = useMemo(() => {
@@ -68,13 +87,13 @@ export default function Budget() {
 
   const save = (id, patch) => mutate({ op: 'save', table: 'expenses', row: { id, ...patch } });
   const add = (category = 'Altele') =>
-    mutate({ op: 'save', table: 'expenses', row: { id: uid(), category, name: '', kind: 'fixed', amount: 0, paid: 0, vendor: '', notes: '', sort: expenses.length } });
+    mutate({ op: 'save', table: 'expenses', row: { id: uid(), category, name: '', kind: 'fixed', amount: 0, paid: 0, currency: cur, vendor: '', notes: '', sort: expenses.length } });
   const addTemplate = () =>
     mutate(
       TEMPLATE.map(([category, name, kind], i) => ({
         op: 'save',
         table: 'expenses',
-        row: { id: uid(), category, name, kind, amount: 0, paid: 0, vendor: '', notes: '', sort: expenses.length + i },
+        row: { id: uid(), category, name, kind, amount: 0, paid: 0, currency: cur, vendor: '', notes: '', sort: expenses.length + i },
       })),
     );
 
@@ -97,6 +116,40 @@ export default function Budget() {
         )}
         {canEdit && <Button onClick={() => add()}>+ Cheltuială</Button>}
       </PageHeader>
+
+      <Card className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2 p-3">
+        <div className="flex items-center gap-2 text-sm text-stone-600">
+          Afișează în
+          <div className="flex rounded-lg bg-stone-100 p-0.5">
+            {CURRENCIES.map((c) => (
+              <button
+                key={c}
+                onClick={() => saveSettings(switchCurrency(settings, c))}
+                className={cx('rounded-md px-3 py-1 text-sm font-semibold', cur === c ? 'bg-white text-olive-800 shadow-sm' : 'text-stone-500 hover:text-stone-800')}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="flex items-center gap-1.5 text-sm text-stone-600">
+          1 EUR =
+          <Cell
+            className="!w-20 rounded-md border !border-stone-200 bg-white"
+            type="number"
+            value={fx.rate}
+            onCommit={(v) => v > 0 && saveSettings({ ...settings, fx: { rate: v, date: todayIso(), source: 'manual' } })}
+          />
+          RON
+        </div>
+        <div className="text-xs text-stone-500">
+          {fx.source === 'bnr' ? `Curs BNR${settings.fx?.bnrDate ? ` din ${fmtDate(settings.fx.bnrDate)}` : ''}` : fx.source === 'manual' ? 'Curs pus de mână' : 'Curs aproximativ'}
+          <button className="ml-2 font-medium text-olive-700 hover:underline" onClick={refreshBnr}>
+            Ia cursul BNR de azi
+          </button>
+        </div>
+        <div className="basis-full text-xs text-stone-500 sm:ml-auto sm:basis-auto">Fiecare cheltuială și tranșă rămâne în moneda în care ai trecut-o. Totalurile se convertesc la curs.</div>
+      </Card>
 
       {!canEdit && (
         <div className="mb-4 rounded-xl bg-stone-100 px-4 py-2.5 text-sm text-stone-600">
@@ -159,6 +212,45 @@ export default function Budget() {
         />
         <Stat label="Un adult în plus costă" value={money(b.perAdult, cur)} sub={`un copil în plus: ${money(b.perChild, cur)}`} />
       </div>
+
+      {/* buget propus si cost pe invitat */}
+      <Card className="mb-4 p-4">
+        <div className="grid items-center gap-4 md:grid-cols-[220px_1fr_auto]">
+          <NumberField label="Cât vreți să cheltuiți în total" value={calc.targetBudget || ''} onChange={(v) => setCalc({ targetBudget: v })} suffix={cur} />
+          <div>
+            {Number(calc.targetBudget) > 0 ? (
+              <>
+                <div className="mb-1 flex justify-between text-xs text-stone-500">
+                  <span>
+                    {money(b.total, cur)} din {money(calc.targetBudget, cur)}
+                  </span>
+                  <span className={b.total > calc.targetBudget ? 'font-semibold text-red-600' : 'text-olive-700'}>
+                    {b.total > calc.targetBudget ? `peste cu ${money(b.total - calc.targetBudget, cur)}` : `mai ai ${money(calc.targetBudget - b.total, cur)}`}
+                  </span>
+                </div>
+                <div className="h-3 overflow-hidden rounded-full bg-stone-100">
+                  <div
+                    className={cx('h-full rounded-full', b.total > calc.targetBudget ? 'bg-red-500' : 'bg-olive-500')}
+                    style={{ width: `${Math.min(100, (b.total / calc.targetBudget) * 100)}%` }}
+                  />
+                </div>
+              </>
+            ) : (
+              <div className="text-sm text-stone-500">Pune o sumă și vezi cât de aproape sunteți de ea.</div>
+            )}
+          </div>
+          <div className="flex gap-4 text-right">
+            <div>
+              <div className="text-xs text-stone-500">Cost per invitat</div>
+              <div className="text-lg font-semibold tabular-nums">{s.persons ? money(b.total / s.persons, cur) : '-'}</div>
+            </div>
+            <div>
+              <div className="text-xs text-stone-500">Cost fix per adult</div>
+              <div className="text-lg font-semibold tabular-nums">{s.adults ? money(b.fixed / s.adults, cur) : '-'}</div>
+            </div>
+          </div>
+        </div>
+      </Card>
 
       {/* simulator de profit */}
       <div className="mb-4 grid gap-4 lg:grid-cols-2">
@@ -261,7 +353,7 @@ export default function Budget() {
                 <tr>
                   <th className="px-3 py-2 text-left font-medium">Cheltuială</th>
                   <th className="px-2 py-2 text-left font-medium">Tip</th>
-                  <th className="px-2 py-2 text-right font-medium">Preț ({cur})</th>
+                  <th className="px-2 py-2 text-right font-medium">Preț</th>
                   <th className="px-2 py-2 text-right font-medium">Total în scenariu</th>
                   <th className="px-2 py-2 text-right font-medium">Plătit</th>
                   <th className="px-2 py-2 text-right font-medium">Rest</th>
@@ -323,11 +415,24 @@ export default function Budget() {
                                 </select>
                               </div>
                             </td>
-                            <td className="w-28 px-1 py-0.5">
-                              <Cell type="number" value={e.amount} onCommit={(v) => save(e.id, { amount: v })} />
+                            <td className="w-36 px-1 py-0.5">
+                              <div className="flex items-center">
+                                <Cell type="number" value={e.orig_amount} onCommit={(v) => save(e.id, { amount: v })} />
+                                <select
+                                  className="rounded-md border border-transparent bg-transparent py-1 text-xs font-medium text-stone-500 hover:border-stone-200"
+                                  value={e.currency}
+                                  onChange={(ev2) => save(e.id, { currency: ev2.target.value })}
+                                  title="Moneda în care e prețul"
+                                >
+                                  {CURRENCIES.map((c) => (
+                                    <option key={c}>{c}</option>
+                                  ))}
+                                </select>
+                              </div>
                             </td>
                             <td className="px-2 py-0.5 text-right tabular-nums text-stone-800">
                               {money(t, cur)}
+                              {e.currency !== cur && <div className="text-[11px] text-stone-400">{money(convert(t, cur, e.currency, fx.rate), e.currency)}</div>}
                               {e.kind !== 'fixed' && (
                                 <div className="text-[11px] text-stone-400">
                                   × {e.kind === 'per_adult' ? s.adults : e.kind === 'per_child' ? s.children : e.kind === 'per_person' ? s.persons : s.tables}
@@ -338,7 +443,10 @@ export default function Budget() {
                               {e.hasPayments ? (
                                 <div className="px-2 py-1.5 text-right tabular-nums text-stone-700" title="Calculat din tranșele bifate">{new Intl.NumberFormat('ro-RO').format(e.paid)}</div>
                               ) : (
-                                <Cell type="number" value={e.paid} onCommit={(v) => save(e.id, { paid: v })} />
+                                <div className="flex items-center">
+                                  <Cell type="number" value={e.orig_paid} onCommit={(v) => save(e.id, { paid: v })} />
+                                  {e.currency !== cur && <span className="text-[11px] text-stone-400">{e.currency}</span>}
+                                </div>
                               )}
                             </td>
                             <td className={cx('px-2 py-0.5 text-right tabular-nums', rest > 0 ? 'text-clay-600' : 'text-olive-700')}>{money(rest, cur)}</td>

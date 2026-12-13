@@ -1,4 +1,5 @@
 import { q } from './_lib/db.js';
+import { answerLive, charadeLive, controlGame, joinLive, liveState } from './_lib/games.js';
 import {
   hashPassword,
   verifyPassword,
@@ -10,17 +11,21 @@ import {
 
 // Coloanele care pot fi scrise din aplicatie, pe fiecare tabel.
 const TABLES = {
-  invitations: ['name', 'side', 'grp', 'phone', 'allow_plus_one', 'max_children', 'status', 'message', 'notes', 'gift_amount', 'sent_at', 'responded_at'],
+  invitations: ['name', 'side', 'grp', 'phone', 'allow_plus_one', 'max_children', 'status', 'message', 'notes', 'gift_amount', 'gift_currency', 'sent_at', 'responded_at'],
   guests: ['invitation_id', 'name', 'kind', 'is_child', 'menu', 'attending', 'table_id', 'seat', 'sort', 'room_id'],
   tables: ['name', 'shape', 'seats', 'x', 'y', 'rotation', 'config', 'sort'],
-  expenses: ['category', 'name', 'kind', 'amount', 'paid', 'vendor', 'due_date', 'notes', 'sort', 'vendor_id', 'status'],
+  expenses: ['category', 'name', 'kind', 'amount', 'paid', 'vendor', 'due_date', 'notes', 'sort', 'vendor_id', 'status', 'currency'],
   vendors: ['category', 'name', 'status', 'contact', 'phone', 'email', 'link', 'contract_url', 'notes', 'sort'],
-  payments: ['expense_id', 'label', 'amount', 'due_date', 'paid', 'sort'],
+  payments: ['expense_id', 'label', 'amount', 'due_date', 'paid', 'sort', 'currency', 'paid_on'],
   tasks: ['title', 'months_before', 'due_date', 'assignee', 'done', 'notes', 'sort'],
   schedule: ['time', 'title', 'who', 'notes', 'sort'],
   items: ['list', 'grp', 'title', 'note', 'link', 'price', 'done', 'sort'],
   rooms: ['name', 'capacity', 'price', 'notes', 'sort'],
+  games: ['type', 'title', 'settings', 'questions', 'sort'],
+  notes: ['body', 'pinned', 'author', 'sort'],
+  documents: ['vendor_id', 'name', 'sort'],
 };
+const JSON_COLUMNS = new Set(['config', 'settings', 'questions']);
 const NUMERIC = ['x', 'y', 'rotation', 'gift_amount', 'amount', 'price', 'months_before'];
 const NUMERIC_BY_TABLE = { expenses: ['paid'] };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -36,6 +41,7 @@ class ApiError extends Error {
 function clean(row, table) {
   if (!row) return row;
   const out = { ...row };
+  delete out.data; // continutul documentelor nu pleaca niciodata in starea aplicatiei
   for (const k of [...NUMERIC, ...(NUMERIC_BY_TABLE[table] || [])]) if (out[k] != null) out[k] = Number(out[k]);
   return out;
 }
@@ -45,7 +51,7 @@ async function saveRow(table, row) {
   if (!cols) throw new ApiError('bad_table');
   if (!row || !UUID.test(row.id || '')) throw new ApiError('bad_id');
   const keys = cols.filter((c) => row[c] !== undefined);
-  const values = keys.map((k) => (k === 'config' ? JSON.stringify(row[k] ?? {}) : row[k]));
+  const values = keys.map((k) => (JSON_COLUMNS.has(k) ? JSON.stringify(row[k] ?? (k === 'questions' ? [] : {})) : row[k]));
   // Intai incercam actualizarea (randurile partiale sunt permise), apoi inserarea.
   if (keys.length) {
     const sets = keys.map((k, i) => `${k} = $${i + 2}`).join(', ');
@@ -81,13 +87,19 @@ function publicMember(m) {
   };
 }
 
-const STATE_TABLES = ['invitations', 'guests', 'tables', 'expenses', 'vendors', 'payments', 'tasks', 'schedule', 'items', 'rooms'];
+const STATE_TABLES = ['invitations', 'guests', 'tables', 'expenses', 'vendors', 'payments', 'tasks', 'schedule', 'items', 'rooms', 'games', 'notes', 'documents'];
 
 async function loadState() {
   const [settings, members, ...lists] = await Promise.all([
     q('select data from settings where id = 1'),
     q('select * from members order by created_at'),
-    ...STATE_TABLES.map((t) => q(`select * from ${t} order by ${t === 'invitations' ? '' : 'sort, '}created_at`)),
+    ...STATE_TABLES.map((t) =>
+      q(
+        t === 'documents'
+          ? 'select id, vendor_id, name, mime, size, sort, created_at from documents order by sort, created_at'
+          : `select * from ${t} order by ${t === 'invitations' ? '' : 'sort, '}created_at`,
+      ),
+    ),
   ]);
   const out = { settings: settings[0]?.data || {}, members: members.map(publicMember) };
   STATE_TABLES.forEach((t, i) => (out[t] = lists[i].map((r) => clean(r, t))));
@@ -139,6 +151,24 @@ const PUBLIC = {
     return PUBLIC['invite.get']({ token });
   },
 
+  // Jocurile live: ecranul de pe TV si telefoanele invitatilor, fara cont.
+  'live.state': ({ secret }) => liveState(typeof secret === 'string' ? secret : null),
+  async 'live.join'({ name, secret }) {
+    const r = await joinLive(name, typeof secret === 'string' ? secret : null);
+    if (r.error) throw new ApiError(r.error);
+    return r;
+  },
+  async 'live.answer'({ secret, index, choice }) {
+    const r = await answerLive(String(secret || ''), Number(index), choice);
+    if (r.error) throw new ApiError(r.error);
+    return r;
+  },
+  async 'live.charade'({ secret, result }) {
+    const r = await charadeLive(String(secret || ''), result === 'got' ? 'got' : 'skip');
+    if (r.error) throw new ApiError(r.error);
+    return r;
+  },
+
   async 'auth.me'(_, { req }) {
     const id = readSession(req);
     if (!id) return { member: null };
@@ -187,10 +217,21 @@ const PUBLIC = {
 };
 
 // ---------- actiuni pentru conturile nuntii ----------
-const READ_ONLY_ACTIONS = new Set(['state.load']);
+const READ_ONLY_ACTIONS = new Set(['state.load', 'fx.bnr']);
 
 const PRIVATE = {
   'state.load': () => loadState(),
+
+  // Cursul EUR/RON publicat de BNR pentru ziua curenta.
+  async 'fx.bnr'() {
+    const r = await fetch('https://www.bnr.ro/nbrfxrates.xml');
+    if (!r.ok) throw new ApiError('fx_unavailable', 502);
+    const xml = await r.text();
+    const rate = /<Rate currency="EUR">([\d.]+)<\/Rate>/.exec(xml);
+    const date = /<Cube date="([\d-]+)"/.exec(xml);
+    if (!rate) throw new ApiError('fx_unavailable', 502);
+    return { rate: Number(rate[1]), date: date?.[1] || null };
+  },
 
   // ops: [{ op: 'save', table, row } | { op: 'delete', table, id }]
   async batch({ ops }) {
@@ -230,6 +271,13 @@ const PRIVATE = {
     );
     if (!rows.length) throw new ApiError('not_found', 404);
     return { member: publicMember(rows[0]) };
+  },
+
+  async 'game.control'({ id, cmd }) {
+    if (!UUID.test(id || '')) throw new ApiError('bad_id');
+    const r = await controlGame(id, cmd);
+    if (r.error) throw new ApiError(r.error);
+    return r;
   },
 
   async 'member.setAccess'({ id, can_edit }, { memberId }) {

@@ -40,3 +40,5 @@ fieldset:disabled select { appearance: none; background-image: none; }
 fieldset:disabled input[type="date"]::-webkit-calendar-picker-indicator { display: none; }
 fieldset:disabled input::placeholder,
 fieldset:disabled textarea::placeholder { color: transparent; -webkit-text-fill-color: transparent; }
+
+@keyframes pop { 0% { transform: scale(.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }

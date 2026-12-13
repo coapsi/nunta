@@ -14,6 +14,9 @@ import Settings from './pages/Settings.jsx';
 import Vendors from './pages/Vendors.jsx';
 import Rooms from './pages/Rooms.jsx';
 import Plan from './pages/Plan.jsx';
+import Games from './pages/Games.jsx';
+import Wall from './pages/live/Wall.jsx';
+import Play from './pages/live/Play.jsx';
 
 const NAV = [
   { to: '/', label: 'Acasă', end: true },
@@ -23,6 +26,7 @@ const NAV = [
   { to: '/buget', label: 'Buget' },
   { to: '/furnizori', label: 'Furnizori' },
   { to: '/planificare', label: 'Planificare' },
+  { to: '/jocuri', label: 'Jocuri' },
   { to: '/setari', label: 'Setări' },
 ];
 
@@ -77,6 +81,7 @@ function Shell({ member, onLogout }) {
             <Route path="/cazare" element={<Rooms />} />
             <Route path="/furnizori" element={<Vendors />} />
             <Route path="/planificare" element={<Plan />} />
+            <Route path="/jocuri" element={<Games />} />
             <Route path="/setari" element={<Settings member={member} />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
@@ -107,7 +112,7 @@ function AdminApp() {
   if (member === undefined) return <div className="py-24 text-center text-sm text-stone-500">Se încarcă...</div>;
   if (!member) return <Login onLogin={setMember} />;
   return (
-    <StoreProvider onUnauthorized={onUnauthorized} canEdit={member.can_edit !== false}>
+    <StoreProvider onUnauthorized={onUnauthorized} canEdit={member.can_edit !== false} me={member}>
       <Shell member={member} onLogout={logout} />
     </StoreProvider>
   );
@@ -117,6 +122,8 @@ export default function App() {
   return (
     <Routes>
       <Route path="/i/:token" element={<Invite />} />
+      <Route path="/ecran" element={<Wall />} />
+      <Route path="/joc" element={<Play />} />
       <Route path="/activare/:code" element={<Activate />} />
       <Route path="/*" element={<AdminApp />} />
     </Routes>

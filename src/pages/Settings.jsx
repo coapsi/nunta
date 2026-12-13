@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useStore } from '../lib/store.jsx';
 import { rpc } from '../lib/api.js';
-import { eventOf } from '../lib/calc.js';
+import { eventOf, switchCurrency } from '../lib/calc.js';
 import { Badge, Button, Card, Editable, Field, Input, PageHeader, Select, Textarea } from '../components/ui.jsx';
 
 export default function Settings({ member }) {
@@ -104,8 +104,8 @@ export default function Settings({ member }) {
               <Field label="Confirmări până la" hint="După această dată, invitația nu mai primește răspunsuri.">
                 <Input type="date" value={ev.rsvpDeadline} onChange={(e) => set('rsvpDeadline', e.target.value)} />
               </Field>
-              <Field label="Moneda bugetului">
-                <Select value={ev.currency} onChange={(e) => set('currency', e.target.value)}>
+              <Field label="Moneda de afișare">
+                <Select value={ev.currency} onChange={(e) => saveSettings(switchCurrency(settings, e.target.value))}>
                   <option value="EUR">EUR</option>
                   <option value="RON">RON</option>
                 </Select>

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useStore } from '../lib/store.jsx';
 import { uid } from '../lib/api.js';
-import { eventOf, headcount, money } from '../lib/calc.js';
+import { CURRENCIES, eventOf, giftsTotal, headcount, money } from '../lib/calc.js';
 import { Badge, Button, Card, Empty, Field, Input, Modal, PageHeader, Select, Stat, Textarea, Toggle } from '../components/ui.jsx';
 
 export const SIDES = { mire: 'Mire', mireasa: 'Mireasă', comun: 'Comun' };
@@ -57,6 +57,7 @@ function InvitationModal({ invitation, people, onClose }) {
           max_children: Number(form.max_children) || 0,
           notes: form.notes || '',
           gift_amount: form.gift_amount === '' || form.gift_amount == null ? null : Number(form.gift_amount),
+          gift_currency: form.gift_amount === '' || form.gift_amount == null ? null : form.gift_currency || currency,
           ...(isNew ? { status: 'pending' } : {}),
         },
       },
@@ -173,8 +174,15 @@ function InvitationModal({ invitation, people, onClose }) {
           <Textarea rows={2} value={form.notes || ''} onChange={(e) => set('notes', e.target.value)} />
         </Field>
         {!isNew && (
-          <Field label={`Dar primit (${currency})`} hint="Completezi după nuntă, ca să vezi rezultatul real în Buget.">
-            <Input type="number" min="0" value={form.gift_amount ?? ''} onChange={(e) => set('gift_amount', e.target.value)} />
+          <Field label="Dar primit" hint="Completezi după nuntă, ca să vezi rezultatul real în Buget.">
+            <div className="flex gap-2">
+              <Input type="number" min="0" value={form.gift_amount ?? ''} onChange={(e) => set('gift_amount', e.target.value)} />
+              <Select className="!w-24" value={form.gift_currency || currency} onChange={(e) => set('gift_currency', e.target.value)}>
+                {CURRENCIES.map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </Select>
+            </div>
           </Field>
         )}
       </div>
@@ -367,7 +375,7 @@ export default function Guests() {
         <Stat label="Vin" value={counts.confirmed} tone="good" sub={`${counts.confirmedAdults} adulți, ${counts.confirmedChildren} copii`} />
         <Stat label="Fără răspuns" value={counts.pending} tone="clay" sub={`${counts.invPending} invitații, +${counts.pendingPlusOnes} însoțitori posibili`} />
         <Stat label="Nu vin" value={counts.declined} sub={`${counts.invNo} invitații refuzate`} />
-        <Stat label="Daruri primite" value={money(invitations.reduce((s, i) => s + (Number(i.gift_amount) || 0), 0), ev.currency)} sub="completate pe invitații" />
+        <Stat label="Daruri primite" value={money(giftsTotal(invitations, settings), ev.currency)} sub="completate pe invitații" />
       </div>
 
       <Card className="mb-4 p-3">
@@ -440,7 +448,7 @@ export default function Guests() {
                       {summary(people)}
                       {inv.allow_plus_one && inv.status === 'pending' && !people.some((g) => g.kind === 'plus_one') && ' · poate aduce +1'}
                       {inv.max_children > 0 && ` · copii: max ${inv.max_children}`}
-                      {inv.gift_amount != null && ` · dar: ${money(inv.gift_amount, ev.currency)}`}
+                      {inv.gift_amount != null && ` · dar: ${money(inv.gift_amount, inv.gift_currency || ev.currency)}`}
                     </div>
                     {inv.message && <div className="mt-1.5 rounded-lg bg-olive-50 px-2.5 py-1.5 text-xs text-olive-900">„{inv.message}”</div>}
                     {inv.notes && <div className="mt-1 text-xs italic text-stone-500">{inv.notes}</div>}

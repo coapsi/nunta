@@ -4,6 +4,7 @@ import { uid } from '../lib/api.js';
 import { VENDOR_STATUS, calcOf, eventOf, expenseTotal, headcount, money, scenario, withPayments } from '../lib/calc.js';
 import { Badge, Button, Card, Cell, Editable, Empty, PageHeader, Select, Stat } from '../components/ui.jsx';
 import Payments from '../components/Payments.jsx';
+import Documents from '../components/Documents.jsx';
 
 const CATEGORIES = ['Locație', 'DJ', 'Fotograf', 'Videograf', 'Florist și decor', 'Tort și candy bar', 'Rochie', 'Costum', 'Verighete', 'Machiaj și coafură', 'Biserică', 'Transport', 'Altele'];
 const TONE = { cautam: 'amber', oferta: 'clay', rezervat: 'green', contract: 'green', gata: 'stone' };
@@ -11,7 +12,7 @@ const TONE = { cautam: 'amber', oferta: 'clay', rezervat: 'green', contract: 'gr
 export default function Vendors() {
   const { vendors, expenses: raw, payments, invitations, guests, tables, settings, mutate, canEdit } = useStore();
   const cur = eventOf(settings).currency || 'EUR';
-  const expenses = useMemo(() => withPayments(raw, payments), [raw, payments]);
+  const expenses = useMemo(() => withPayments(raw, payments, settings), [raw, payments, settings]);
   const s = useMemo(
     () => scenario(calcOf(settings), headcount(invitations, guests), tables.filter((t) => t.shape !== 'zone').length),
     [settings, invitations, guests, tables],
@@ -128,6 +129,7 @@ export default function Vendors() {
                   )}
                 </div>
                 </Editable>
+                <Documents vendorId={v.id} />
               </Card>
             );
           })}

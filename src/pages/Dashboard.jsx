@@ -17,7 +17,7 @@ function Bar({ parts }) {
 
 export default function Dashboard() {
   const { invitations, guests, tables, expenses: raw, payments, tasks, vendors, settings } = useStore();
-  const expenses = useMemo(() => withPayments(raw, payments), [raw, payments]);
+  const expenses = useMemo(() => withPayments(raw, payments, settings), [raw, payments, settings]);
   const ev = eventOf(settings);
   const calc = calcOf(settings);
   const counts = useMemo(() => headcount(invitations, guests), [invitations, guests]);
@@ -145,7 +145,7 @@ export default function Dashboard() {
                     <span className="text-stone-400"> · {vendorById[e?.vendor_id]?.name || e?.name}</span>
                   </span>
                   <span className="shrink-0 text-right">
-                    <span className="font-medium tabular-nums">{money(p.amount, ev.currency)}</span>
+                    <span className="font-medium tabular-nums">{money(p.amount, p.currency || e?.currency || 'EUR')}</span>
                     {p.due_date && <span className={`ml-2 text-xs ${p.due_date < today ? 'font-medium text-red-600' : 'text-stone-500'}`}>{fmtDate(p.due_date)}</span>}
                   </span>
                 </li>

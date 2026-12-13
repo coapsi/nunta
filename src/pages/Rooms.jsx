@@ -1,12 +1,12 @@
 import React, { useMemo } from 'react';
 import { useStore } from '../lib/store.jsx';
 import { uid } from '../lib/api.js';
-import { eventOf, money } from '../lib/calc.js';
+import { money } from '../lib/calc.js';
 import { Button, Card, Cell, Editable, Empty, PageHeader, Select, Stat } from '../components/ui.jsx';
 
 export default function Rooms() {
   const { rooms, guests, invitations, settings, mutate, canEdit } = useStore();
-  const cur = eventOf(settings).currency || 'EUR';
+  const cur = 'EUR'; // preturile camerelor se trec in euro, cum vin in oferte
   const invById = useMemo(() => Object.fromEntries(invitations.map((i) => [i.id, i])), [invitations]);
   const people = useMemo(() => guests.filter((g) => g.attending !== false && invById[g.invitation_id]?.status !== 'no'), [guests, invById]);
   const free = people.filter((g) => !g.room_id).sort((a, b) => a.name.localeCompare(b.name, 'ro'));

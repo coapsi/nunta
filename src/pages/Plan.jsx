@@ -1,19 +1,40 @@
 import React, { useMemo, useState } from 'react';
 import { useStore } from '../lib/store.jsx';
 import { uid } from '../lib/api.js';
-import { PHASES, eventOf, fmtDate, money, taskDue, todayIso } from '../lib/calc.js';
+import { PHASES, eventOf, fmtDate, money, taskDue, todayIso, withPayments } from '../lib/calc.js';
 import { ITEMS, LISTS, SCHEDULE, TASKS } from '../lib/seeds.js';
+import { downloadIcs } from '../lib/ics.js';
 import { Button, Card, Cell, Editable, Empty, PageHeader, Select, cx } from '../components/ui.jsx';
 
 const TABS = [
   { key: 'tasks', label: 'Checklist' },
+  { key: 'notes', label: 'Notițe' },
   { key: 'schedule', label: 'Programul zilei' },
   ...Object.entries(LISTS).map(([key, l]) => ({ key, label: l.label })),
 ];
 
 function Checklist() {
-  const { tasks, members, settings, mutate, canEdit } = useStore();
+  const { tasks, members, settings, mutate, canEdit, me, payments, expenses, vendors } = useStore();
   const [filter, setFilter] = useState('open');
+  const [mine, setMine] = useState(false);
+  const myName = me?.name || '';
+
+  function exportCalendar() {
+    const ev = eventOf(settings);
+    const exp = Object.fromEntries(withPayments(expenses, payments, settings).map((e) => [e.id, e]));
+    const vend = Object.fromEntries(vendors.map((v) => [v.id, v]));
+    const events = [
+      ev.date && { id: 'nunta', date: ev.date, title: `Nunta ${[ev.bride, ev.groom].filter(Boolean).join(' & ')}`.trim(), notes: ev.venue },
+      ...tasks.filter((t) => !t.done && (!mine || t.assignee === myName)).map((t) => ({ id: `t-${t.id}`, date: taskDue(t, ev.date), title: `Nuntă: ${t.title}`, notes: t.assignee ? `Responsabil: ${t.assignee}` : '' })),
+      ...payments
+        .filter((p) => !p.paid && p.due_date)
+        .map((p) => {
+          const e = exp[p.expense_id];
+          return { id: `p-${p.id}`, date: p.due_date, title: `Plată nuntă: ${p.label} · ${vend[e?.vendor_id]?.name || e?.name || ''} · ${p.amount} ${p.currency || e?.currency || 'EUR'}` };
+        }),
+    ].filter(Boolean);
+    downloadIcs(events, mine ? 'nunta-sarcinile-mele.ics' : 'nunta.ics');
+  }
   const date = eventOf(settings).date;
   const today = todayIso();
   const done = tasks.filter((t) => t.done).length;
@@ -48,6 +69,15 @@ function Checklist() {
               <div className="h-full bg-olive-500" style={{ width: `${(done / tasks.length) * 100}%` }} />
             </div>
           </div>
+          {myName && (
+            <label className="flex items-center gap-2 text-sm text-stone-600">
+              <input type="checkbox" className="h-4 w-4 accent-olive-600" checked={mine} onChange={(e) => setMine(e.target.checked)} />
+              Doar ale mele
+            </label>
+          )}
+          <Button size="sm" variant="secondary" onClick={exportCalendar} title="Termenele, plățile și ziua nunții, ca fișier de calendar">
+            Adaugă în calendar
+          </Button>
           <Select className="!w-auto" value={filter} onChange={(e) => setFilter(e.target.value)}>
             <option value="open">De făcut</option>
             <option value="all">Toate</option>
@@ -60,7 +90,7 @@ function Checklist() {
       <Editable canEdit={canEdit} className="space-y-4">
         {PHASES.map((ph) => {
           const all = tasks.filter((t) => Number(t.months_before) === ph.key);
-          const list = all.filter((t) => (filter === 'all' ? true : filter === 'done' ? t.done : !t.done));
+          const list = all.filter((t) => (filter === 'all' ? true : filter === 'done' ? t.done : !t.done)).filter((t) => !mine || t.assignee === myName);
           if (!list.length && filter !== 'all') return null;
           return (
             <Card key={ph.key} className="p-0">
@@ -201,7 +231,7 @@ function DaySchedule() {
 function ItemList({ list }) {
   const { items, settings, mutate, canEdit } = useStore();
   const def = LISTS[list];
-  const cur = eventOf(settings).currency || 'EUR';
+  const cur = 'EUR'; // preturile din lista de cumparaturi se trec in euro
   const mine = items.filter((i) => i.list === list);
   const groups = [...new Set([...def.groups, ...mine.map((i) => i.grp || '')])];
   if (!groups.length) groups.push('');
@@ -265,6 +295,65 @@ function ItemList({ list }) {
   );
 }
 
+function Notes() {
+  const { notes, mutate, canEdit, me } = useStore();
+  const [text, setText] = useState('');
+  const list = [...notes].sort((a, b) => Number(b.pinned) - Number(a.pinned) || String(b.created_at || '').localeCompare(String(a.created_at || '')));
+  const add = () => {
+    if (!text.trim()) return;
+    mutate({ op: 'save', table: 'notes', row: { id: uid(), body: text.trim(), pinned: false, author: me?.name || '', sort: 0, created_at: new Date().toISOString() } });
+    setText('');
+  };
+  return (
+    <div className="mx-auto max-w-3xl">
+      <p className="mb-3 text-sm text-stone-500">Idei, decizii și lucruri de ținut minte. Le văd toți cei cu cont.</p>
+      {canEdit && (
+        <Card className="mb-4 p-3">
+          <textarea
+            className="w-full resize-none rounded-lg border border-stone-200 p-3 text-sm focus:border-olive-500 focus:outline-none"
+            rows={3}
+            placeholder="Scrie o notiță..."
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => (e.metaKey || e.ctrlKey) && e.key === 'Enter' && add()}
+          />
+          <div className="mt-2 flex justify-end">
+            <Button size="sm" onClick={add} disabled={!text.trim()}>
+              Adaugă notița
+            </Button>
+          </div>
+        </Card>
+      )}
+      {!list.length && <Empty title="Nicio notiță încă">Notează aici ce ați hotărât, idei de decor sau ce v-a spus un furnizor la telefon.</Empty>}
+      <Editable canEdit={canEdit} className="space-y-3">
+        {list.map((n) => (
+          <Card key={n.id} className={cx('p-4', n.pinned && 'border-amber-300 bg-amber-50/60')}>
+            <textarea
+              className="w-full resize-none border-0 bg-transparent p-0 text-sm leading-relaxed text-stone-800 focus:outline-none"
+              rows={Math.max(2, (n.body || '').split('\n').length)}
+              defaultValue={n.body}
+              key={n.id + (n.body || '').length}
+              onBlur={(e) => e.target.value !== n.body && mutate({ op: 'save', table: 'notes', row: { id: n.id, body: e.target.value } })}
+            />
+            <div className="mt-2 flex items-center gap-3 text-xs text-stone-500">
+              <span>
+                {n.author || 'Fără autor'}
+                {n.created_at && ` · ${new Date(n.created_at).toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' })}`}
+              </span>
+              <button className="ml-auto font-medium hover:text-stone-800" onClick={() => mutate({ op: 'save', table: 'notes', row: { id: n.id, pinned: !n.pinned } })}>
+                {n.pinned ? 'Scoate de sus' : 'Fixează sus'}
+              </button>
+              <button className="hover:text-red-600" onClick={() => window.confirm('Ștergi notița?') && mutate({ op: 'delete', table: 'notes', id: n.id })}>
+                Șterge
+              </button>
+            </div>
+          </Card>
+        ))}
+      </Editable>
+    </div>
+  );
+}
+
 export default function Plan() {
   const [tab, setTab] = useState('tasks');
   return (
@@ -281,7 +370,7 @@ export default function Plan() {
           </button>
         ))}
       </div>
-      {tab === 'tasks' ? <Checklist /> : tab === 'schedule' ? <DaySchedule /> : <ItemList key={tab} list={tab} />}
+      {tab === 'tasks' ? <Checklist /> : tab === 'notes' ? <Notes /> : tab === 'schedule' ? <DaySchedule /> : <ItemList key={tab} list={tab} />}
     </div>
   );
 }
