@@ -60,15 +60,15 @@ export default function Budget() {
   useEffect(() => {
     if (fx.date === todayIso() || fx.source === 'manual') return;
     rpc('fx.bnr')
-      .then(({ rate, date }) => saveSettings({ ...settings, fx: { rate, date: todayIso(), bnrDate: date, source: 'bnr' } }))
+      .then(({ rate, date, source }) => saveSettings({ ...settings, fx: { rate, date: todayIso(), bnrDate: date, source } }))
       .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function refreshBnr() {
     try {
-      const { rate, date } = await rpc('fx.bnr');
-      saveSettings({ ...settings, fx: { rate, date: todayIso(), bnrDate: date, source: 'bnr' } });
+      const { rate, date, source } = await rpc('fx.bnr');
+      saveSettings({ ...settings, fx: { rate, date: todayIso(), bnrDate: date, source } });
     } catch {
       /* cursul ramane cel vechi */
     }
@@ -143,9 +143,13 @@ export default function Budget() {
           RON
         </div>
         <div className="text-xs text-stone-500">
-          {fx.source === 'bnr' ? `Curs BNR${settings.fx?.bnrDate ? ` din ${fmtDate(settings.fx.bnrDate)}` : ''}` : fx.source === 'manual' ? 'Curs pus de mână' : 'Curs aproximativ'}
+          {fx.source === 'bnr' || fx.source === 'bce'
+            ? `Curs ${fx.source === 'bnr' ? 'BNR' : 'BCE'}${settings.fx?.bnrDate ? ` din ${fmtDate(settings.fx.bnrDate)}` : ''}`
+            : fx.source === 'manual'
+              ? 'Curs pus de mână'
+              : 'Curs aproximativ'}
           <button className="ml-2 font-medium text-olive-700 hover:underline" onClick={refreshBnr}>
-            Ia cursul BNR de azi
+            Actualizează cursul de azi
           </button>
         </div>
         <div className="basis-full text-xs text-stone-500 sm:ml-auto sm:basis-auto">Fiecare cheltuială și tranșă rămâne în moneda în care ai trecut-o. Totalurile se convertesc la curs.</div>

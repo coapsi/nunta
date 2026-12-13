@@ -222,15 +222,25 @@ const READ_ONLY_ACTIONS = new Set(['state.load', 'fx.bnr']);
 const PRIVATE = {
   'state.load': () => loadState(),
 
-  // Cursul EUR/RON publicat de BNR pentru ziua curenta.
+  // Cursul EUR/RON publicat de BNR. Daca BNR nu raspunde, folosim cursul BCE (tot EUR/RON).
   async 'fx.bnr'() {
-    const r = await fetch('https://www.bnr.ro/nbrfxrates.xml');
-    if (!r.ok) throw new ApiError('fx_unavailable', 502);
-    const xml = await r.text();
-    const rate = /<Rate currency="EUR">([\d.]+)<\/Rate>/.exec(xml);
-    const date = /<Cube date="([\d-]+)"/.exec(xml);
-    if (!rate) throw new ApiError('fx_unavailable', 502);
-    return { rate: Number(rate[1]), date: date?.[1] || null };
+    const headers = { 'User-Agent': 'Mozilla/5.0 (nunta app)', Accept: 'application/xml,text/xml,*/*' };
+    const sources = [
+      { url: 'https://www.bnr.ro/nbrfxrates.xml', rate: /<(?:\w+:)?Rate\b[^>]*currency="EUR"[^>]*>\s*([\d.]+)/, date: /<(?:\w+:)?Cube\b[^>]*date="([\d-]+)"/, source: 'bnr' },
+      { url: 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml', rate: /currency=['"]RON['"]\s+rate=['"]([\d.]+)['"]/, date: /time=['"]([\d-]+)['"]/, source: 'bce' },
+    ];
+    for (const src of sources) {
+      try {
+        const r = await fetch(src.url, { headers, redirect: 'follow', signal: AbortSignal.timeout(6000) });
+        const text = await r.text();
+        const rate = src.rate.exec(text);
+        if (r.ok && rate) return { rate: Number(rate[1]), date: src.date.exec(text)?.[1] || null, source: src.source };
+        console.error('fx source failed', src.source, r.status, text.slice(0, 200));
+      } catch (e) {
+        console.error('fx source error', src.source, String(e));
+      }
+    }
+    throw new ApiError('fx_unavailable', 502);
   },
 
   // ops: [{ op: 'save', table, row } | { op: 'delete', table, id }]
