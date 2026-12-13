@@ -226,7 +226,7 @@ const PRIVATE = {
   async 'fx.bnr'() {
     const headers = { 'User-Agent': 'Mozilla/5.0 (nunta app)', Accept: 'application/xml,text/xml,*/*' };
     const sources = [
-      { url: 'https://www.bnr.ro/nbrfxrates.xml', rate: /<(?:\w+:)?Rate\b[^>]*currency="EUR"[^>]*>\s*([\d.]+)/, date: /<(?:\w+:)?Cube\b[^>]*date="([\d-]+)"/, source: 'bnr' },
+      { url: 'https://curs.bnr.ro/nbrfxrates.xml', rate: /<(?:\w+:)?Rate\b[^>]*currency="EUR"[^>]*>\s*([\d.]+)/, date: /<(?:\w+:)?Cube\b[^>]*date="([\d-]+)"/, source: 'bnr' },
       { url: 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml', rate: /currency=['"]RON['"]\s+rate=['"]([\d.]+)['"]/, date: /time=['"]([\d-]+)['"]/, source: 'bce' },
     ];
     for (const src of sources) {
