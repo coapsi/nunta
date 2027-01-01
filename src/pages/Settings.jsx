@@ -114,9 +114,6 @@ export default function Settings({ member }) {
                 <option value="fara">Fără muzică</option>
               </Select>
             </Field>
-            <Field label="Melodia de pe ring" hint="Link de piesă din Spotify. Pornește când invitatul trage de sfoară. Gol = Blinding Lights.">
-              <Input value={ev.dance} onChange={(e) => set('dance', e.target.value)} placeholder="https://open.spotify.com/track/..." />
-            </Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Confirmări până la" hint="După această dată, invitația nu mai primește răspunsuri.">
                 <Input type="date" value={ev.rsvpDeadline} onChange={(e) => set('rsvpDeadline', e.target.value)} />

@@ -14,7 +14,7 @@ Aplicația de organizare a nunții: invitați, invitații personalizate cu confi
 Invitația fiecărui invitat are un cod (`token`), vizibil în linkul `/i/<token>`.
 Pagina invitației este `public/invitatie/index.html` (HTML simplu, fără build); `vercel.json` o servește la `/i/<token>`.
 `/i/demo` arată invitația fără invitat (nu salvează nimic).
-Părinții și nașii se scriu în Setări. La „sfoara” de pe ring pornește melodia din playerul Spotify (link în Setări); dacă nu poate porni, trece pe `serenada-petrecere.mp3`; melodia cerută de invitat ajunge în mesajul lui, cu semnul ♪.
+Părinții și nașii se scriu în Setări. La „sfoara” de pe ring, muzica trece pe `serenada-ring.mp3`; melodia cerută de invitat ajunge în mesajul lui, cu semnul ♪.
 Mostrele instrumentelor din muzică: Salamander Grand Piano (Alexander Holm) și tonejs-instruments (Nicholaus Brosowsky), CC BY 3.0.
 Două acțiuni sunt publice și pot fi apelate de pe orice site:
 

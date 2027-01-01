@@ -14,7 +14,6 @@ export const DEFAULT_EVENT = {
   program: '',
   family: '',
   music: 'serenada',
-  dance: '',
   currency: 'EUR',
 };
 
