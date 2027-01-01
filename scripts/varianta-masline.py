@@ -6,7 +6,8 @@ import math, re, pathlib
 D = pathlib.Path(__file__).resolve().parent.parent / 'public/invitatie'
 DIRECT = {'#c4493f': '#f0aa5e', '#e9a58c': '#f3c59c', '#f0c0bb': '#f7dfc4', '#f3cf86': '#f2d36b', '#d98a72': '#e0a869',
           '#e9c9b4': '#dfe0c2', '#edbd9c': '#f3d283', '#f1d9c2': '#f5e7bf', '#e8966f': '#e9ad66', '#cb5d4c': '#8f8a4c',
-          '#6d151d': '#34422a', '#e8763a': '#f0c24a', '#a8202a': '#a5562a'}
+          '#6d151d': '#34422a', '#e8763a': '#f0c24a', '#a8202a': '#a5562a',
+          '#6a2f1c': '#6a3f1e', '#e0907a': '#a9b183', '#c9705c': '#7d8a55', '#d98b73': '#95a268'}
 
 def lin(v): v /= 255; return v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4
 def gam(v): v = max(0, min(1, v)); return round(255 * (12.92 * v if v <= .0031308 else 1.055 * v ** (1 / 2.4) - .055))

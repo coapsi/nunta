@@ -122,6 +122,11 @@ function deadlinePassed(event) {
 const PUBLIC = {
   async 'invite.get'({ token }) {
     if (!token || typeof token !== 'string') throw new ApiError('not_found', 404);
+    // /i/demo: previzualizare cu datele nunții, fără invitat
+    if (token === 'demo') {
+      const { date, program, music, family, mapsUrl, rsvpDeadline, text, ceremony } = await eventInfo();
+      return { event: { date, program, music, family, mapsUrl, rsvpDeadline, text, ceremony } };
+    }
     const inv = (await q('select * from invitations where token = $1', [token]))[0];
     if (!inv) throw new ApiError('not_found', 404);
     const people = await q(

@@ -100,12 +100,15 @@ export default function Settings({ member }) {
             <Field label="Textul invitației" hint="Apare pe invitație, sub gravura cu Ravello. Dacă îl lași gol, se folosește textul nostru.">
               <Textarea rows={4} value={ev.text} onChange={(e) => set('text', e.target.value)} />
             </Field>
+            <Field label="Părinții și nașii de pe invitație" hint="Câte un rând: cine | nume și nume. Primele două rânduri stau alăturat, nașii dedesubt.">
+              <Textarea rows={3} value={ev.family} onChange={(e) => set('family', e.target.value)} placeholder={'părinții miresei | Nume și Nume\npărinții mirelui | Nume și Nume\nnașii noștri | Nume și Nume'} />
+            </Field>
             <Field label="Programul de pe invitație" hint="Câte un moment pe rând: ora | ce | unde. Gol = programul orientativ, cu ora 16:30 la ceremonie.">
               <Textarea rows={6} value={ev.program} onChange={(e) => set('program', e.target.value)} placeholder={'16:30 | Ceremonia | în grădină\n18:30 | Cina | în sală'} />
             </Field>
             <Field label="Muzica de pe invitație" hint="Pornește când invitatul atinge „Intră”. O poate opri oricând din disc.">
               <Select value={ev.music} onChange={(e) => set('music', e.target.value)}>
-                <option value="serenada">Serenadă pentru Ravello (chitară)</option>
+                <option value="serenada">Serenada Ravello (chitară; la petrecere trece pe varianta de dans)</option>
                 <option value="canon">Canonul lui Pachelbel (harpă, vioară, violoncel)</option>
                 <option value="gymnopedie">Gymnopédie nr. 1, Satie (pian)</option>
                 <option value="fara">Fără muzică</option>
