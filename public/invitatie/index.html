@@ -174,15 +174,15 @@ function porneste(){if(tac||!muz.src)return;const m=act,t0=performance.now();m.v
 const trece=n=>{if(act==n)return;const v=act;act=n;if(v.paused)return;porneste();const t0=performance.now(),v0=v.volume;(function f(){if(act==v)return;const k=Math.min(1,(performance.now()-t0)/900);v.volume=v0*(1-k);k<1?requestAnimationFrame(f):v.pause()})()};
 for(const m of[muz,muz2])m.onplay=m.onpause=()=>disc.setAttribute('aria-pressed',spOn||!act.paused);
 // melodia de pe ring vine din playerul oficial Spotify; dacă nu pornește, cântă fața B a serenadei
-let sp=null,spOn=false,spT=0,spP=0,tras=0,plan=0;
+let sp=null,spOn=false,spT=0,spP=0,tras=0,plan=0,sfarsit=false;
 const stinge=()=>{const v=act,v0=v.volume,t0=performance.now();if(!v.paused)(function f(){if(!spOn)return;const k=Math.min(1,(performance.now()-t0)/500);v.volume=v0*(1-k);k<1?requestAnimationFrame(f):v.pause()})()};
-function danseaza(){tras=1;if(tac||!muz.src)return;muz2.volume=0;muz2.play().then(()=>{if(act!=muz2)muz2.pause()}).catch(()=>{});clearTimeout(plan);if(spOn)return;if(sp)sp.play();plan=setTimeout(()=>{if(!spOn&&tras)trece(muz2)},sp?3000:0)}
+function danseaza(){tras=1;if(tac||!muz.src)return;muz2.volume=0;muz2.play().then(()=>{if(act!=muz2)muz2.pause()}).catch(()=>{});clearTimeout(plan);if(spOn)return;if(sp)sfarsit?sp.restart():sp.play();sfarsit=false;plan=setTimeout(()=>{if(!spOn&&tras)trece(muz2)},sp?3000:0)}
 function linistea(){tras=0;clearTimeout(plan);if(spOn){spOn=false;sp.pause();act=muz;porneste()}else trece(muz)}
 const piesa=l=>(/track[/:]([A-Za-z0-9]{22})/.exec(l||'')||[])[1]||'0VjIjW4GlUZAMYd2vXMi3b';let pies=piesa(),cerut=0;
 function spotify(){if(cerut)return;cerut=1;window.onSpotifyIframeApiReady=api=>api.createController($('spi'),{uri:'spotify:track:'+pies,width:'100%',height:80,theme:'dark'},c=>{c.addListener('ready',()=>{sp=c;$('sp').classList.add('gata')});
- c.addListener('playback_update',e=>{const d=e.data;spP=d.position;spT=performance.now();const on=!d.isPaused&&!d.isBuffering&&d.position>0;if(on==spOn)return;
+ c.addListener('playback_update',e=>{const d=e.data;spP=d.position;spT=performance.now();const gata=d.duration&&d.position>=d.duration-60,on=!d.isPaused&&!d.isBuffering&&d.position>0&&!gata;if(on==spOn)return;
   if(on){spOn=true;clearTimeout(plan);tras=1;tac=false;aprinde();stinge()}
-  else if(d.isPaused){spOn=false;act.pause();if(tras&&d.duration&&d.position>=d.duration-1500||d.position==0&&tras){act=muz2;porneste()}}
+  else if(gata||d.isPaused){spOn=false;act.pause();sfarsit=gata||!d.position;if(tras&&sfarsit){act=muz2;porneste()}}
   disc.setAttribute('aria-pressed',spOn||!act.paused)})});const j=document.createElement('script');j.src='https://open.spotify.com/embed/iframe-api/v1';j.async=true;document.body.append(j)}
 disc.onclick=()=>{if(spOn){spOn=false;tac=true;sp.pause();muz.pause();muz2.pause();disc.setAttribute('aria-pressed',false)}else if(act.paused){tac=false;porneste()}else{tac=true;muz.pause();muz2.pause()}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(spOn)linistea();if(!act.paused){muz.pause();muz2.pause();muz.dataset.r=1}}else if(muz.dataset.r){delete muz.dataset.r;porneste()}});
