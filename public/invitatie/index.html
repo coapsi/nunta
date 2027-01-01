@@ -195,10 +195,10 @@ function pas(){cere=0;const H=innerHeight;
 // ---------- globul cu oglinzi și ringul, pe ritmul melodiei (171 de bătăi pe minut)
 let viu=0,pas0=()=>{};const aprinde=()=>{if(!viu){viu=performance.now();$('ring').classList.add('viu')}if(!tras)return;$('rt').textContent=V('Așa. Acum și tu.','Așa. Acum și voi.');$('rh').textContent='La cină, după tort, oricând.'};
 // ---------- oamenii de pe ring: gravuri animate, o foaie de cadre pentru fiecare dansator
-const INK='#3c070c',FOI={cuplu:[298,419,10,40,122,404],b1:[172,338,10,20,82.5,332.52],f1:[142,325,10,20,73.5,311.52],b2:[179,353,10,20,90.5,347.52],f2:[146,272,10,20,69.5,257.52],f3:[110,255,10,20,53,244],b3:[161,285,10,20,89,280],f4:[126,235,10,20,58,224],dj:[139,264,10,20,72,260]},IMG={};
+const INK='#3c070c',FOI={cuplu:[327,462,10,40,137.5,445.52],b1:[172,338,10,20,82.5,332.52],f1:[142,325,10,20,73.5,311.52],b2:[179,353,10,20,90.5,347.52],f2:[146,272,10,20,69.5,257.52],f3:[110,255,10,20,53,244],b3:[161,285,10,20,89,280],f4:[126,235,10,20,58,224],dj:[139,264,10,20,72,260]},IMG={};
 // cine, unde (x din lățime, y pe podea), mărime, decalaj în bătăi, oglindit
-const LUME=[['f3',.085,590,1,1],['b3',.3,580,.96,0],['f4',.69,580,1,2],['b1',.915,590,.8,3,1],['b2',.235,684,1,.5],['f2',.775,682,1.02,0],['b1',.115,808,1.05,0],['f1',.9,806,1.05,2],['cuplu',.5,786,1.04,0]];
-const incarca=()=>{if(IMG.ok)return;IMG.ok=1;for(const n of[...Object.keys(FOI),'pupitru','boxa']){const i=new Image;i.decoding='async';i.onload=()=>{IMG[n]=i;misca||pas0(viu?2e3:1e3)};i.src='/invitatie/ring/'+n+'.webp?v=1'}};
+const LUME=[['f3',.085,590,1,1],['b3',.3,580,.96,0],['f4',.69,580,1,2],['b1',.915,590,.8,3,1],['b2',.235,684,1,.5],['f2',.775,682,1.02,0],['b1',.115,808,1.05,0],['f1',.9,806,1.05,2],['cuplu',.495,786,1.04,0]];
+const incarca=()=>{if(IMG.ok)return;IMG.ok=1;for(const n of[...Object.keys(FOI),'pupitru','boxa']){const i=new Image;i.decoding='async';i.onload=()=>{IMG[n]=i;misca||pas0(viu?2e3:1e3)};i.src='/invitatie/ring/'+n+'.webp?v=2'}};
 function om(g,n,X,Y,s,b,fl){const[w,h,c,N,ax,ay]=FOI[n],i=IMG[n],T=N/5;if(!i)return;const k=Math.floor(((b%T+T)%T)/T*N)%N,z=s/2;
  g.save();g.translate(X,Y);g.fillStyle='#1c0306';g.globalAlpha=.42;g.beginPath();g.ellipse(0,1,(n=='cuplu'?66:31)*s,(n=='cuplu'?9:6)*s,0,0,7);g.fill();g.globalAlpha=1;if(fl)g.scale(-1,1);g.drawImage(i,k%c*w,(k/c|0)*h,w,h,-ax*z,-ay*z,w*z,h*z);g.restore()}
 function petrec(g,W,b,on){const X=W/2,Y=512,pu=Math.exp(-(b%1)*5)*on,i=IMG.pupitru,c=IMG.boxa,bx=Math.min(132,W*.34);
