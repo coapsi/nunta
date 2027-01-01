@@ -12,6 +12,7 @@ export const DEFAULT_EVENT = {
   rsvpDeadline: '',
   text: '',
   program: '',
+  music: 'serenada',
   currency: 'EUR',
 };
 

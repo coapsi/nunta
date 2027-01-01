@@ -11,7 +11,7 @@
   ],
   "headers": [
     {
-      "source": "/invitatie/(.*)\\.(webp|mp4|jpg)",
+      "source": "/invitatie/(.*)\\.(webp|mp4|mp3|jpg)",
       "headers": [
         {
           "key": "Cache-Control",
