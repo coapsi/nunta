@@ -7,7 +7,7 @@ const invitatie = {
   name: 'invitatie',
   configureServer(server) {
     server.middlewares.use((req, _res, next) => {
-      if (/^\/i\/[^/]+$/.test((req.url || '').split('?')[0])) req.url = '/invitatie/index.html';
+      if (/^\/i\/[^/]+$/.test((req.url || '').split('?')[0])) req.url = /[?&]culori=masline/.test(req.url) ? '/invitatie/masline.html' : '/invitatie/index.html';
       next();
     });
   },

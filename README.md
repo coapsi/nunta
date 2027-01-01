@@ -13,6 +13,7 @@ Aplicația de organizare a nunții: invitați, invitații personalizate cu confi
 
 Invitația fiecărui invitat are un cod (`token`), vizibil în linkul `/i/<token>`.
 Pagina invitației este `public/invitatie/index.html` (HTML simplu, fără build); `vercel.json` o servește la `/i/<token>`.
+`/i/demo` arată invitația fără invitat (nu salvează nimic), iar `?culori=masline` varianta verde, generată cu `scripts/varianta-masline.py`.
 Mostrele instrumentelor din muzică: Salamander Grand Piano (Alexander Holm) și tonejs-instruments (Nicholaus Brosowsky), CC BY 3.0.
 Două acțiuni sunt publice și pot fi apelate de pe orice site:
 

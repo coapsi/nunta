@@ -2,6 +2,17 @@
   "rewrites": [
     {
       "source": "/i/:token",
+      "has": [
+        {
+          "type": "query",
+          "key": "culori",
+          "value": "masline"
+        }
+      ],
+      "destination": "/invitatie/masline.html"
+    },
+    {
+      "source": "/i/:token",
       "destination": "/invitatie/index.html"
     },
     {
