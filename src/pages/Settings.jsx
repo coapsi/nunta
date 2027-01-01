@@ -108,11 +108,14 @@ export default function Settings({ member }) {
             </Field>
             <Field label="Muzica de pe invitație" hint="Pornește când invitatul atinge „Intră”. O poate opri oricând din disc.">
               <Select value={ev.music} onChange={(e) => set('music', e.target.value)}>
-                <option value="serenada">Serenada Ravello (chitară; la petrecere trece pe varianta de dans)</option>
+                <option value="serenada">Serenada Ravello (chitară)</option>
                 <option value="canon">Canonul lui Pachelbel (harpă, vioară, violoncel)</option>
                 <option value="gymnopedie">Gymnopédie nr. 1, Satie (pian)</option>
                 <option value="fara">Fără muzică</option>
               </Select>
+            </Field>
+            <Field label="Melodia de pe ring" hint="Link de piesă din Spotify. Pornește când invitatul trage de sfoară. Gol = Blinding Lights.">
+              <Input value={ev.dance} onChange={(e) => set('dance', e.target.value)} placeholder="https://open.spotify.com/track/..." />
             </Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Confirmări până la" hint="După această dată, invitația nu mai primește răspunsuri.">
