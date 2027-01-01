@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useStore } from '../lib/store.jsx';
 import { uid } from '../lib/api.js';
+import { inviteName } from '../lib/names.js';
 import { CURRENCIES, eventOf, giftsTotal, headcount, money } from '../lib/calc.js';
 import { Badge, Button, Card, Empty, Field, Input, Modal, PageHeader, Select, Stat, Textarea, Toggle } from '../components/ui.jsx';
 
@@ -27,7 +28,7 @@ function InvitationModal({ invitation, people, onClose }) {
   const { mutate, settings } = useStore();
   const isNew = !invitation;
   const [form, setForm] = useState(
-    invitation || { id: uid(), name: '', side: 'comun', grp: '', phone: '', allow_plus_one: true, max_children: 0, notes: '', gift_amount: null },
+    invitation || { id: uid(), name: '', side: 'comun', grp: '', phone: '', allow_plus_one: true, max_children: 3, notes: '', gift_amount: null },
   );
   const [persons, setPersons] = useState(people?.length ? people.map((p) => ({ ...p })) : []);
   const [removed, setRemoved] = useState([]);
@@ -97,7 +98,7 @@ function InvitationModal({ invitation, people, onClose }) {
       }
     >
       <div className="space-y-4">
-        <Field label="Numele de pe invitație" hint="Așa îi apare invitatului: „Dragă ...”. Ex: Andrei, Familia Popescu, Ioana și Mihai.">
+        <Field label="Numele de pe invitație" hint={inviteName(form.name) ? `Pe invitație apare: „pentru ${inviteName(form.name)}”.` : 'Ex: Andrei, Familia Popescu, Ioana și Mihai.'}>
           <Input autoFocus value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Andrei Popescu" />
         </Field>
         <div className="grid grid-cols-2 gap-3">
@@ -204,7 +205,7 @@ function BulkModal({ onClose }) {
       const [name, phone = ''] = line.split(/[,;\t]/).map((s) => s.trim());
       if (!name) continue;
       const id = uid();
-      ops.push({ op: 'save', table: 'invitations', row: { id, name, phone, side, grp: grp.trim(), allow_plus_one: plus, max_children: 0, status: 'pending' } });
+      ops.push({ op: 'save', table: 'invitations', row: { id, name, phone, side, grp: grp.trim(), allow_plus_one: plus, max_children: 3, status: 'pending' } });
       ops.push({ op: 'save', table: 'guests', row: { id: uid(), invitation_id: id, name, kind: 'primary', is_child: false, menu: 'standard', sort: 0 } });
     }
     mutate(ops);
@@ -299,7 +300,7 @@ export default function Guests() {
 
   function message(inv) {
     const names = [ev.bride, ev.groom].filter(Boolean).join(' și ');
-    return `Dragă ${inv.name}, te invităm cu drag la nunta noastră${names ? ` (${names})` : ''}! Aici găsești invitația și poți confirma prezența: ${inviteLink(inv.token)}`;
+    return `Dragă ${inviteName(inv.name)}, te invităm cu drag la nunta noastră${names ? ` (${names})` : ''}! Aici găsești invitația și poți confirma prezența: ${inviteLink(inv.token)}`;
   }
 
   async function copyLink(inv) {

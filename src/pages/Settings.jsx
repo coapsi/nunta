@@ -97,8 +97,11 @@ export default function Settings({ member }) {
             <Field label="Cununia (opțional)" hint="Ex: Cununia religioasă, ora 16:00, Biserica ...">
               <Textarea rows={2} value={ev.ceremony} onChange={(e) => set('ceremony', e.target.value)} />
             </Field>
-            <Field label="Textul invitației" hint="Apare sub nume, pe invitație. Dacă îl lași gol, se folosește un text standard.">
+            <Field label="Textul invitației" hint="Apare pe invitație, sub gravura cu Ravello. Dacă îl lași gol, se folosește textul nostru.">
               <Textarea rows={4} value={ev.text} onChange={(e) => set('text', e.target.value)} />
+            </Field>
+            <Field label="Programul de pe invitație" hint="Câte un moment pe rând: ora | ce | unde. Gol = programul orientativ, cu ora 16:30 la ceremonie.">
+              <Textarea rows={6} value={ev.program} onChange={(e) => set('program', e.target.value)} placeholder={'16:30 | Ceremonia | în grădină\n18:30 | Cina | în sală'} />
             </Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Confirmări până la" hint="După această dată, invitația nu mai primește răspunsuri.">

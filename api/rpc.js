@@ -1,4 +1,5 @@
 import { q } from './_lib/db.js';
+import { inviteName } from '../src/lib/names.js';
 import { answerLive, charadeLive, controlGame, joinLive, liveState } from './_lib/games.js';
 import {
   hashPassword,
@@ -130,13 +131,14 @@ const PUBLIC = {
     const event = await eventInfo();
     return {
       invitation: {
-        name: inv.name,
+        name: inviteName(inv.name) || inv.name,
         status: inv.status,
         allow_plus_one: inv.allow_plus_one,
         max_children: inv.max_children,
         message: inv.message,
       },
-      people,
+      // numele scrise chiar de invitat (însoțitor, copii) rămân cum le-a scris el
+      people: people.map((p) => (p.kind === 'plus_one' || p.kind === 'child_rsvp' ? p : { ...p, name: inviteName(p.name) || p.name })),
       event,
       closed: deadlinePassed(event),
     };

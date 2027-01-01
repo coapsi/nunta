@@ -11,6 +11,7 @@ export const DEFAULT_EVENT = {
   ceremony: '',
   rsvpDeadline: '',
   text: '',
+  program: '',
   currency: 'EUR',
 };
 

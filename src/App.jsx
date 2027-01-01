@@ -5,7 +5,6 @@ import { StoreProvider, useStore } from './lib/store.jsx';
 import { eventOf } from './lib/calc.js';
 import Login from './pages/Login.jsx';
 import Activate from './pages/Activate.jsx';
-import Invite from './pages/Invite.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Guests from './pages/Guests.jsx';
 import Seating from './pages/Seating.jsx';
@@ -121,7 +120,6 @@ function AdminApp() {
 export default function App() {
   return (
     <Routes>
-      <Route path="/i/:token" element={<Invite />} />
       <Route path="/ecran" element={<Wall />} />
       <Route path="/joc" element={<Play />} />
       <Route path="/activare/:code" element={<Activate />} />

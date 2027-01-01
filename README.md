@@ -12,6 +12,7 @@ Aplicația de organizare a nunții: invitați, invitații personalizate cu confi
 ## Legarea unui landing page propriu
 
 Invitația fiecărui invitat are un cod (`token`), vizibil în linkul `/i/<token>`.
+Pagina invitației este `public/invitatie/index.html` (HTML simplu, fără build); `vercel.json` o servește la `/i/<token>`.
 Două acțiuni sunt publice și pot fi apelate de pe orice site:
 
 ```js
