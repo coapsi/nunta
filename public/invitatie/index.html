@@ -6,6 +6,8 @@
 <meta property="og:image" content="https://nunta-alpha.vercel.app/invitatie/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/invitatie/seal.webp"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..500;1,6..96,400..500&family=Imperial+Script&family=Karla:wght@400;500&display=swap">
+<script>/* până la „Intră” pagina are un singur ecran; dacă scriptul crapă, se deblochează singură */
+document.documentElement.classList.add('inchis');history.scrollRestoration='manual';addEventListener('error',e=>{if(e instanceof ErrorEvent)document.documentElement.classList.remove('inchis')})</script>
 <style>
 :root{--avorio:#f3ecdf;--rosso:#741820;--ink:#4a1a1c;--crema:#f6e9d6;--noapte:#4c0c12}
 *{box-sizing:border-box;min-width:0}
@@ -79,6 +81,7 @@ fieldset{border:0;margin:0;padding:0 26px}.fold legend{padding-top:40px}legend{p
 .rsvp #sh{padding:0 40px}#msg{margin:8px 32px 8px;font-size:18px;line-height:1.45;text-wrap:balance}#msg:empty{margin:0}.busy{opacity:.55;pointer-events:none}
 .end{position:relative;height:min(165vw,760px);background:#3c070c;color:var(--crema)}.end>.pic{-webkit-mask:linear-gradient(#0000,#000 30%);mask:linear-gradient(#0000,#000 30%)}.end div{position:absolute;left:24px;right:24px;top:24px}.end::before{background:#3c070c}.end .b{font-size:38px}.semn{font:400 54px/1.1 "Imperial Script",cursive;margin-top:10px}
 .noi .b{position:relative;z-index:1;font-size:32px;padding:4px 32px 0}.doi{margin-top:-8px}
+.inchis,.inchis body{overflow:hidden;overscroll-behavior:none;height:100svh}.inchis main{height:100svh;max-height:940px}.inchis #door{touch-action:manipulation}
 /* mișcare */
 #aer{position:fixed;z-index:4;top:0;left:50%;width:min(100%,480px);height:100vh;transform:translateX(-50%);pointer-events:none}
 .js .pin{transform-origin:23.6% 84%;animation:vant 7s infinite alternate ease-in-out}@keyframes vant{0%{rotate:-.7deg}100%{rotate:.9deg}}
@@ -166,7 +169,8 @@ fieldset{border:0;margin:0;padding:0 26px}.fold legend{padding-top:40px}legend{p
 const $=i=>document.getElementById(i),top=$('top'),film=$('film');
 const FL=[[151,882,83],[172,882,83],[162,874,83],[71,901,102],[97,901,102],[84,891,102],[827,882,83],[848,882,83],[837,874,83],[902,901,102],[928,901,102],[915,891,102],[490,875,75],[509,875,75],[500,868,75],[487,893,93],[512,893,93],[500,883,93],[484,921,122],[515,921,122],[500,908,122]];
 $('fl').innerHTML=FL.map((a,i)=>`<circle class="fl" cx="${a[0]}" cy="${a[1]}" r="${a[2]*.34|0}" fill="url(#g)" style="animation-duration:${1.1+i*.37%1.3}s;animation-delay:-${i*.53%2}s"/>`).join('');
-const end=()=>{top.classList.add('go','in');$('door').tabIndex=-1;$('disc').hidden=!muz.src};
+const dupa=[...document.querySelectorAll('main>*')].filter(e=>e!=top);dupa.forEach(e=>e.inert=true);scrollTo(0,0);
+const end=()=>{document.documentElement.classList.remove('inchis');dupa.forEach(e=>e.inert=false);top.classList.add('go','in');$('door').tabIndex=-1;$('disc').hidden=!muz.src};
 $('door').onclick=()=>{if(top.classList.contains('go'))return;if(matchMedia('(prefers-reduced-motion:reduce)').matches)return porneste(),end();top.classList.add('go');const t=setTimeout(end,2500);film.onplaying=()=>{clearTimeout(t);top.classList.add('film');setTimeout(end,9000)};film.onended=end;film.play().catch(end);porneste()};
 // ---------- muzica: pornește la atingerea de la intrare, se oprește din disc
 const muz=$('muz'),muz2=$('muz2');let act=muz;const disc=$('disc'),MUZ={serenada:'serenada-ravello',canon:'canon',gymnopedie:'gymnopedie'};let tac=false;
