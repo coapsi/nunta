@@ -103,8 +103,11 @@ export default function Settings({ member }) {
             <Field label="Părinții și nașii de pe invitație" hint="Câte un rând: cine | nume și nume. Primele două rânduri stau alăturat, nașii dedesubt.">
               <Textarea rows={3} value={ev.family} onChange={(e) => set('family', e.target.value)} placeholder={'părinții miresei | Nume și Nume\npărinții mirelui | Nume și Nume\nnașii noștri | Nume și Nume'} />
             </Field>
-            <Field label="Programul de pe invitație" hint="Câte un moment pe rând: ora | ce | unde. Gol = programul orientativ, cu ora 16:30 la ceremonie.">
-              <Textarea rows={6} value={ev.program} onChange={(e) => set('program', e.target.value)} placeholder={'16:30 | Ceremonia | în grădină\n18:30 | Cina | în sală'} />
+            <Field label="Programul de pe invitație" hint="Câte un moment pe rând: ora | ce | unde. Gol = programul orientativ, cu ceremonia la 13:00.">
+              <Textarea rows={6} value={ev.program} onChange={(e) => set('program', e.target.value)} placeholder={'13:00 | Ceremonia | în grădină\n14:30 | Cununia | la biserică'} />
+            </Field>
+            <Field label="Meniul de pe invitație" hint="Câte un fel pe rând: când | clasic | vegetarian. Apare lângă farfuria aleasă. Dacă lași gol, meniul nu apare deloc.">
+              <Textarea rows={5} value={ev.menu} onChange={(e) => set('menu', e.target.value)} placeholder={'primul fel | file de biban marinat | risotto cu ulei de trufe'} />
             </Field>
             <Field label="Muzica de pe invitație" hint="Pornește când invitatul atinge „Intră”. O poate opri oricând din disc.">
               <Select value={ev.music} onChange={(e) => set('music', e.target.value)}>

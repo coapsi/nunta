@@ -13,6 +13,7 @@ export const DEFAULT_EVENT = {
   text: '',
   program: '',
   family: '',
+  menu: '',
   music: 'serenada',
   currency: 'EUR',
 };
