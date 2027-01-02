@@ -103,7 +103,7 @@ export default function Settings({ member }) {
             <Field label="Părinții și nașii de pe invitație" hint="Câte un rând: cine | nume și nume. Primele două rânduri stau alăturat, nașii dedesubt.">
               <Textarea rows={3} value={ev.family} onChange={(e) => set('family', e.target.value)} placeholder={'părinții miresei | Nume și Nume\npărinții mirelui | Nume și Nume\nnașii noștri | Nume și Nume'} />
             </Field>
-            <Field label="Programul de pe invitație" hint="Câte un moment pe rând: ora | ce | unde. Gol = programul orientativ, cu ceremonia la 13:00.">
+            <Field label="Programul de pe invitație" hint="Câte un moment pe rând: ora | ce | unde. Gol = cele trei momente: ceremonia, cununia, petrecerea.">
               <Textarea rows={6} value={ev.program} onChange={(e) => set('program', e.target.value)} placeholder={'13:00 | Ceremonia | în grădină\n14:30 | Cununia | la biserică'} />
             </Field>
             <Field label="Meniul de pe invitație" hint="Câte un fel pe rând: când | clasic | vegetarian. Apare lângă farfuria aleasă. Dacă lași gol, meniul nu apare deloc.">
